@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parking details</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap"><style>body{margin:0}button{cursor:pointer}</style></helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#fff;color:#101828;font-family:Roboto,sans-serif">
+<button aria-label="Back" style="border:0;padding:0;font:inherit;color:inherit;background:none;position:absolute;left:4px;top:44px;width:48px;height:48px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#101828" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></button>
+<div style="position:absolute;left:16px;right:16px;top:108px"><h1 style="font-size:24px;margin:0">Central Lot</h1><p style="font-size:14px;color:#475467;margin:8px 0 24px">[Street address]</p>
+<div style="display:flex;justify-content:space-between;align-items:center;height:56px;border-bottom:1px solid #E4E7EC;font-size:16px"><span style="color:#475467">Free spots</span><b style="font-weight:500">12</b></div>
+<div style="display:flex;justify-content:space-between;align-items:center;height:56px;border-bottom:1px solid #E4E7EC;font-size:16px"><span style="color:#475467">Price</span><b style="font-weight:500">[price] per hour</b></div>
+<div style="display:flex;justify-content:space-between;align-items:center;height:56px;border-bottom:1px solid #E4E7EC;font-size:16px"><span style="color:#475467">Distance</span><b style="font-weight:500">200 m</b></div>
+<div style="display:flex;justify-content:space-between;align-items:center;height:56px;border-bottom:1px solid #E4E7EC;font-size:16px"><span style="color:#475467">Open</span><b style="font-weight:500">24 hours</b></div>
+<h2 style="font-size:16px;font-weight:500;margin:32px 0 12px">How long?</h2><div style="display:flex;gap:8px"><button style="border:0;padding:0;font:inherit;color:inherit;background:none;flex:1;height:48px;border-radius:12px;border:1px solid #0B57D0;background:#EAF1FD;color:#0B57D0;font-weight:500">1 hour</button>
+<button style="border:0;padding:0;font:inherit;color:inherit;background:none;flex:1;height:48px;border-radius:12px;border:1px solid #475467;background:#fff;color:#475467;font-weight:500">2 hours</button>
+<button style="border:0;padding:0;font:inherit;color:inherit;background:none;flex:1;height:48px;border-radius:12px;border:1px solid #475467;background:#fff;color:#475467;font-weight:500">3 hours</button></div></div>
+<div style="position:absolute;left:16px;right:16px;bottom:24px"><div style="display:flex;justify-content:space-between;margin-bottom:16px;font-size:16px"><span>Total</span><b>[price]</b></div><button style="border:0;padding:0;font:inherit;color:inherit;background:none;width:100%;height:52px;border-radius:12px;background:#0B57D0;color:#fff;font-size:16px;font-weight:500">Reserve spot</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

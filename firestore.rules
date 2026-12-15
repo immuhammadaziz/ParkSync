@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.role == 'super_admin' ||
+        request.auth.token.role == 'SUPER_ADMIN'
+      );
+    }
+
+    function isOrgAdmin(orgId) {
+      return isSignedIn() && (
+        isSuperAdmin() || (
+          (request.auth.token.role == 'org_admin' || request.auth.token.role == 'ORG_ADMIN') &&
+          request.auth.token.orgId == orgId
+        )
+      );
+    }
+
+    function isStaff(lotId) {
+      return isSignedIn() && (
+        isSuperAdmin() || (
+          (request.auth.token.role == 'staff' || request.auth.token.role == 'STAFF') &&
+          request.auth.token.lotId == lotId
+        )
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read: if isSignedIn() && (
+        isOwner(userId) ||
+        isSuperAdmin() ||
+        (request.auth.token.role in ['org_admin', 'ORG_ADMIN']) ||
+        (request.auth.token.role in ['staff', 'STAFF'])
+      );
+      allow create, update, delete: if isSignedIn() && (isOwner(userId) || isSuperAdmin());
+
+      // Vehicles subcollection under user
+      match /vehicles/{vehicleId} {
+        allow read, write: if isSignedIn() && (isOwner(userId) || isSuperAdmin());
+      }
+    }
+
+    // Standalone Vehicles Collection
+    match /vehicles/{vehicleId} {
+      allow read: if isSignedIn() && (resource.data.driverId == request.auth.uid || isSuperAdmin());
+      allow create: if isSignedIn() && (request.resource.data.driverId == request.auth.uid || isSuperAdmin());
+      allow update, delete: if isSignedIn() && (resource.data.driverId == request.auth.uid || isSuperAdmin());
+    }
+
+    // Organizations Collection
+    match /organizations/{orgId} {
+      // Signed-in users can read organizations
+      allow read: if isSignedIn();
+      allow create, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin() || isOrgAdmin(orgId);
+    }
+
+    // Lots Collection
+    match /lots/{lotId} {
+      // Signed-in users can view parking lots
+      allow read: if isSignedIn();
+      allow create: if isSuperAdmin() || (
+        (request.auth.token.role in ['org_admin', 'ORG_ADMIN']) &&
+        request.resource.data.orgId == request.auth.token.orgId
+      );
+      allow update, delete: if isSuperAdmin() || (
+        (request.auth.token.role in ['org_admin', 'ORG_ADMIN']) &&
+        resource.data.orgId == request.auth.token.orgId
+      );
+    }
+
+    // Bookings Collection
+    match /bookings/{bookingId} {
+      allow read: if isSignedIn() && (
+        resource.data.driverId == request.auth.uid ||
+        isSuperAdmin() ||
+        (request.auth.token.orgId == resource.data.orgId) ||
+        (request.auth.token.lotId == resource.data.lotId)
+      );
+      allow create: if isSignedIn() && (
+        request.resource.data.driverId == request.auth.uid ||
+        isSuperAdmin() ||
+        (request.auth.token.orgId == request.resource.data.orgId)
+      );
+      allow update: if isSignedIn() && (
+        resource.data.driverId == request.auth.uid ||
+        isSuperAdmin() ||
+        (request.auth.token.orgId == resource.data.orgId) ||
+        (request.auth.token.lotId == resource.data.lotId)
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Payments Collection
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && (
+        resource.data.driverId == request.auth.uid ||
+        isSuperAdmin() ||
+        (request.auth.token.orgId == resource.data.orgId)
+      );
+      allow create: if isSignedIn() && (
+        request.resource.data.driverId == request.auth.uid ||
+        isSuperAdmin() ||
+        (request.auth.token.orgId == request.resource.data.orgId)
+      );
+      allow update, delete: if isSuperAdmin();
+    }
+  }
+}

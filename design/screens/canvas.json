@@ -1,0 +1,318 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1. Home"
+    },
+    {
+      "file": "Details.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2. Parking details"
+    },
+    {
+      "file": "Booking.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3. Reservation"
+    },
+    {
+      "file": "Admin.dc.html",
+      "x": 0,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Overview"
+    },
+    {
+      "file": "AdminOrgs.dc.html",
+      "x": 470,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Organizations"
+    },
+    {
+      "file": "OrgHome.dc.html",
+      "x": 0,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "Home"
+    },
+    {
+      "file": "OrgParking.dc.html",
+      "x": 470,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "Edit parking"
+    },
+    {
+      "file": "OrgStaff.dc.html",
+      "x": 940,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "Staff"
+    },
+    {
+      "file": "StaffCheck.dc.html",
+      "x": 0,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "Check in"
+    },
+    {
+      "file": "StaffToday.dc.html",
+      "x": 470,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "Today's bookings"
+    },
+    {
+      "file": "SignUp.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Sign up"
+    },
+    {
+      "file": "Vehicles.dc.html",
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "My vehicles"
+    },
+    {
+      "file": "Payment.dc.html",
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Payment"
+    },
+    {
+      "file": "PayFailed.dc.html",
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Payment failed"
+    },
+    {
+      "file": "MyBookings.dc.html",
+      "x": 3290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "My bookings"
+    },
+    {
+      "file": "Receipt.dc.html",
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Receipt"
+    },
+    {
+      "file": "Help.dc.html",
+      "x": 4230,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Help"
+    },
+    {
+      "file": "OrgDetail.dc.html",
+      "x": 940,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Organization details"
+    },
+    {
+      "file": "AddOrg.dc.html",
+      "x": 1410,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Add organization"
+    },
+    {
+      "file": "Users.dc.html",
+      "x": 1880,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Users"
+    },
+    {
+      "file": "AllLots.dc.html",
+      "x": 2350,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "All parking lots"
+    },
+    {
+      "file": "Payments.dc.html",
+      "x": 2820,
+      "y": 1200,
+      "w": 390,
+      "h": 844,
+      "title": "Payments"
+    },
+    {
+      "file": "OrgLots.dc.html",
+      "x": 1410,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "Parking lots"
+    },
+    {
+      "file": "AddLot.dc.html",
+      "x": 1880,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "Add parking lot"
+    },
+    {
+      "file": "StaffForm.dc.html",
+      "x": 2350,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "Add or edit staff"
+    },
+    {
+      "file": "OrgBookings.dc.html",
+      "x": 2820,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "Bookings"
+    },
+    {
+      "file": "Income.dc.html",
+      "x": 3290,
+      "y": 2400,
+      "w": 390,
+      "h": 844,
+      "title": "Income"
+    },
+    {
+      "file": "WalkIn.dc.html",
+      "x": 940,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "Walk-in car"
+    },
+    {
+      "file": "CheckOut.dc.html",
+      "x": 1410,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "Check out"
+    },
+    {
+      "file": "SignIn.dc.html",
+      "x": 0,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Sign in"
+    },
+    {
+      "file": "Recover.dc.html",
+      "x": 470,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Reset password"
+    },
+    {
+      "file": "Profile.dc.html",
+      "x": 940,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Profile"
+    },
+    {
+      "file": "DeleteAccount.dc.html",
+      "x": 1410,
+      "y": 4800,
+      "w": 390,
+      "h": 844,
+      "title": "Delete account"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "driver",
+      "x": 0,
+      "y": -240,
+      "w": 240,
+      "maxW": 4620,
+      "text": "Driver",
+      "kind": "title1"
+    },
+    {
+      "id": "role0",
+      "x": 0,
+      "y": 960,
+      "w": 240,
+      "maxW": 3210,
+      "text": "Super Admin",
+      "kind": "title1"
+    },
+    {
+      "id": "role1",
+      "x": 0,
+      "y": 2160,
+      "w": 240,
+      "maxW": 3680,
+      "text": "Organization admin",
+      "kind": "title1"
+    },
+    {
+      "id": "role2",
+      "x": 0,
+      "y": 3360,
+      "w": 240,
+      "maxW": 1800,
+      "text": "Staff",
+      "kind": "title1"
+    },
+    {
+      "id": "all",
+      "x": 0,
+      "y": 4560,
+      "w": 240,
+      "maxW": 1800,
+      "text": "Everyone",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

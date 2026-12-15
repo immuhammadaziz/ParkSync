@@ -1,0 +1,9 @@
+# Project-specific R8 keep rules for ParkSync
+
+-keep class com.example.parksync.model.** { *; }
+-keepclassmembers class com.example.parksync.model.** { *; }
+
+# Firebase Auth & Firestore model serialization rules
+-keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod
+-dontwarn com.google.firebase.**
+-dontwarn org.maplibre.android.**
