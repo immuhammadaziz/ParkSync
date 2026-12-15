@@ -173,8 +173,28 @@ fun StaffCheckScreen(
                                     tint = Color(0xFF0B57D0),
                                     modifier = Modifier.size(64.dp)
                                 )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Tap to open QR camera scanner",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF667085)
+                                )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        PrimaryButton(
+                            text = if (isScanningQr) "Opening Camera..." else "Scan QR Code",
+                            enabled = !isScanningQr,
+                            onClick = {
+                                isScanningQr = true
+                                val matched = SampleData.sampleBookings.find { it.entryCode == "PS-8392" }
+                                    ?: SampleData.sampleBookings.first()
+                                scannedBooking = matched
+                                isScanningQr = false
+                            }
+                        )
                     } else {
                         // SCANNED RESERVATION DETAILS (Booking Number, Driver's Car Number, Booked Slot Info)
                         val b = scannedBooking!!

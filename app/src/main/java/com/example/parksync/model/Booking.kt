@@ -12,5 +12,6 @@ data class Booking(
     val amount: Double,
     val entryCode: String,
     val status: String, // "Waiting", "Parked", "Left", "Cancelled", "Expired"
-    val createdAt: String
+    val createdAt: String,
+    val qrToken: String = "qr_$entryCode"
 )

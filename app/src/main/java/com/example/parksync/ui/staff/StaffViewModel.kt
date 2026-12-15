@@ -55,11 +55,10 @@ class StaffViewModel(
         _uiState.update { it.copy(entryCodeInput = code, errorMessage = null) }
     }
 
-    fun verifyCode(code: String = _uiState.value.entryCodeInput, onSuccess: ((Booking) -> Unit)? = null) {
-        val inputCode = code.ifBlank { _uiState.value.entryCodeInput }
+    fun scanQrToken(qrToken: String, onSuccess: ((Booking) -> Unit)? = null) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val result = staffRepository.verifyAndCheckInCode(_uiState.value.assignedLotId, inputCode)
+            val result = staffRepository.scanQrToken(_uiState.value.assignedLotId, qrToken)
             result.onSuccess { booking ->
                 val checkoutResult = staffRepository.calculateCheckout(booking)
                 _uiState.update { state ->
@@ -77,11 +76,16 @@ class StaffViewModel(
                     state.copy(
                         isLoading = false,
                         checkInResult = result,
-                        errorMessage = exception.message ?: "Invalid or inactive reservation code"
+                        errorMessage = exception.message ?: "This code is for another parking lot."
                     )
                 }
             }
         }
+    }
+
+    fun verifyCode(code: String = _uiState.value.entryCodeInput, onSuccess: ((Booking) -> Unit)? = null) {
+        val inputCode = code.ifBlank { _uiState.value.entryCodeInput }
+        scanQrToken(inputCode, onSuccess)
     }
 
     fun registerWalkIn(plate: String, hours: Int, onSuccess: (() -> Unit)? = null) {

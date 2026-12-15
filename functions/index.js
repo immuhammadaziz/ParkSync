@@ -80,18 +80,15 @@ exports.verifyPayment = functions.https.onCall(async (data, context) => {
 
     const bookingData = bookingDoc.data();
 
-    // Idempotent Check: If already marked Parked, return success immediately
     if (bookingData.status === "Parked") {
       return { success: true, message: "Payment already verified." };
     }
 
-    // Update booking status to Parked
     transaction.update(bookingRef, {
       status: "Parked",
       paymentVerifiedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Create payment record
     const paymentRef = db.collection("payments").doc(`pay_${Date.now()}`);
     transaction.set(paymentRef, {
       id: paymentRef.id,
@@ -107,4 +104,79 @@ exports.verifyPayment = functions.https.onCall(async (data, context) => {
 
     return { success: true };
   });
+});
+
+/**
+ * Callable Function: Verify QR Token / Entry Code
+ * Checks token, lot and status:
+ * - reserved ("Waiting") -> check in ("Parked")
+ * - parked ("Parked") -> open CheckOut
+ */
+exports.verifyQrToken = functions.https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      "unauthenticated",
+      "User must be authenticated to scan QR code."
+    );
+  }
+
+  const { qrToken, entryCode, lotId } = data;
+  const tokenToMatch = qrToken || entryCode;
+
+  if (!tokenToMatch) {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "QR Token or Entry Code is required."
+    );
+  }
+
+  const db = admin.firestore();
+  const bookingsQuery = await db
+    .collection("bookings")
+    .where("entryCode", "==", tokenToMatch)
+    .limit(1)
+    .get();
+
+  if (bookingsQuery.empty) {
+    throw new functions.https.HttpsError(
+      "not-found",
+      "Unrecognized QR code or entry token."
+    );
+  }
+
+  const bookingDoc = bookingsQuery.docs[0];
+  const bookingData = bookingDoc.data();
+
+  // Mismatch Lot Check
+  if (lotId && bookingData.lotId && bookingData.lotId !== lotId) {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "This code is for another parking lot."
+    );
+  }
+
+  // Status transitions
+  if (bookingData.status === "Waiting") {
+    await bookingDoc.ref.update({
+      status: "Parked",
+      checkedInAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    return {
+      action: "checkin",
+      status: "Parked",
+      booking: { ...bookingData, id: bookingDoc.id, status: "Parked" },
+    };
+  } else if (bookingData.status === "Parked") {
+    return {
+      action: "checkout",
+      status: "Parked",
+      booking: { ...bookingData, id: bookingDoc.id },
+    };
+  } else {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      `Booking status is '${bookingData.status}'. Cannot process.`
+    );
+  }
 });

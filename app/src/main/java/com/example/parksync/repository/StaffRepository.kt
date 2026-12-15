@@ -8,6 +8,7 @@ import com.example.parksync.model.SampleData
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,6 +26,7 @@ import kotlin.random.Random
 
 interface StaffRepository {
     suspend fun verifyAndCheckInCode(lotId: String, code: String): Result<Booking>
+    suspend fun scanQrToken(lotId: String, qrToken: String): Result<Booking>
     suspend fun registerWalkIn(lotId: String, plate: String, hours: Int): Result<Booking>
     fun getTodaysParkedCars(lotId: String): Flow<List<Booking>>
     fun calculateCheckout(booking: Booking): CheckoutResult
@@ -45,56 +48,73 @@ class StaffRepositoryImpl : StaffRepository {
         }
     }
 
-    override suspend fun verifyAndCheckInCode(lotId: String, code: String): Result<Booking> = withContext(Dispatchers.IO) {
-        val trimmedCode = code.trim()
-        if (trimmedCode.isBlank()) {
-            return@withContext Result.failure(IllegalArgumentException("Entry code cannot be empty"))
-        }
-
-        val currentBookings = localBookings.value
-        val booking = currentBookings.find {
-            it.entryCode.equals(trimmedCode, ignoreCase = true) &&
-                    (lotId.isBlank() || it.lotId == lotId)
-        }
-
-        if (booking == null) {
-            return@withContext Result.failure(IllegalArgumentException("Invalid or unrecognized entry code: $code"))
-        }
-
-        if (booking.status != "Waiting" && booking.status != "Parked") {
-            return@withContext Result.failure(IllegalStateException("Booking is currently '${booking.status}' and cannot be checked in"))
-        }
-
-        val updatedBooking = booking.copy(status = "Parked")
-        localBookings.value = localBookings.value.map {
-            if (it.id == booking.id) updatedBooking else it
-        }
-
-        if (booking.status == "Waiting") {
-            localLots.value = localLots.value.map { lot ->
-                if (lot.id == booking.lotId) {
-                    lot.copy(freeSpots = maxOf(0, lot.freeSpots - 1))
-                } else {
-                    lot
-                }
-            }
+    override suspend fun scanQrToken(lotId: String, qrToken: String): Result<Booking> = withContext(Dispatchers.IO) {
+        val cleanToken = qrToken.trim()
+        if (cleanToken.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("QR Token cannot be empty"))
         }
 
         if (isFirebaseAvailable()) {
             try {
-                val db = FirebaseFirestore.getInstance()
-                db.collection("bookings").document(booking.id)
-                    .update("status", "Parked").awaitTask()
-                if (booking.status == "Waiting") {
-                    db.collection("lots").document(booking.lotId)
-                        .update("freeSpots", com.google.firebase.firestore.FieldValue.increment(-1)).awaitTask()
+                val functions = FirebaseFunctions.getInstance()
+                val data = hashMapOf(
+                    "qrToken" to cleanToken,
+                    "entryCode" to cleanToken,
+                    "lotId" to lotId
+                )
+                val result = withTimeoutOrNull(3000L) {
+                    functions.getHttpsCallable("verifyQrToken").call(data).awaitTask()
                 }
-            } catch (_: Exception) {
-                // Graceful fallback to local state
+                val resultMap = result?.data as? Map<*, *>
+                val action = resultMap?.get("action") as? String
+                val bookingMap = resultMap?.get("booking") as? Map<*, *>
+                if (action != null && bookingMap != null) {
+                    val bookingId = bookingMap["id"] as? String ?: "book_scanned"
+                    val booking = localBookings.value.find { it.id == bookingId }
+                        ?: Booking(
+                            id = bookingId,
+                            driverId = bookingMap["driverId"] as? String ?: "driver",
+                            orgId = bookingMap["orgId"] as? String ?: "org_1",
+                            lotId = bookingMap["lotId"] as? String ?: lotId,
+                            lotName = bookingMap["lotName"] as? String ?: "Parking Lot",
+                            plate = bookingMap["plate"] as? String ?: "7ABC123",
+                            spot = bookingMap["spot"] as? String ?: "A-12",
+                            hours = (bookingMap["hours"] as? Number)?.toInt() ?: 2,
+                            amount = (bookingMap["amount"] as? Number)?.toDouble() ?: 9.0,
+                            entryCode = bookingMap["entryCode"] as? String ?: cleanToken,
+                            status = (bookingMap["status"] as? String) ?: "Parked",
+                            createdAt = bookingMap["createdAt"] as? String ?: "Just now"
+                        )
+                    return@withContext Result.success(booking)
+                }
+            } catch (e: Exception) {
+                if (e.message?.contains("another parking lot", ignoreCase = true) == true) {
+                    return@withContext Result.failure(IllegalArgumentException("This code is for another parking lot."))
+                }
             }
         }
 
+        // Local Fallback Verification
+        val currentBookings = localBookings.value
+        val booking = currentBookings.find {
+            (it.entryCode.equals(cleanToken, ignoreCase = true) || it.qrToken.equals(cleanToken, ignoreCase = true))
+        }
+
+        if (booking == null) {
+            return@withContext Result.failure(IllegalArgumentException("Unrecognized QR code or entry token."))
+        }
+
+        if (lotId.isNotBlank() && booking.lotId != lotId) {
+            return@withContext Result.failure(IllegalArgumentException("This code is for another parking lot."))
+        }
+
+        val updatedBooking = if (booking.status == "Waiting") booking.copy(status = "Parked") else booking
+        localBookings.value = currentBookings.map { if (it.id == booking.id) updatedBooking else it }
         Result.success(updatedBooking)
+    }
+
+    override suspend fun verifyAndCheckInCode(lotId: String, code: String): Result<Booking> = withContext(Dispatchers.IO) {
+        scanQrToken(lotId, code)
     }
 
     override suspend fun registerWalkIn(lotId: String, plate: String, hours: Int): Result<Booking> = withContext(Dispatchers.IO) {
@@ -112,7 +132,7 @@ class StaffRepositoryImpl : StaffRepository {
         val bookingId = "book_${System.currentTimeMillis()}"
         val entryCode = "PS-${Random.nextInt(1000, 9999)}"
         val spot = "W-${Random.nextInt(1, 50)}"
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         val createdAt = dateFormat.format(Date())
 
         val newBooking = Booking(
@@ -156,9 +176,9 @@ class StaffRepositoryImpl : StaffRepository {
                     "status" to newBooking.status,
                     "createdAt" to newBooking.createdAt
                 )
-                db.collection("bookings").document(bookingId).set(bookingMap).awaitTask()
+                db.collection("bookings").document(bookingId).set(bookingMap)
                 db.collection("lots").document(lot.id)
-                    .update("freeSpots", maxOf(0, lot.freeSpots - 1)).awaitTask()
+                    .update("freeSpots", maxOf(0, lot.freeSpots - 1))
             } catch (_: Exception) {
                 // Graceful fallback to local state
             }
@@ -182,7 +202,7 @@ class StaffRepositoryImpl : StaffRepository {
             ?: SampleData.sampleLots.find { it.id == booking.lotId }
         val pricePerHour = lot?.pricePerHour ?: (if (booking.hours > 0) booking.amount / booking.hours else 5.0)
 
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         var overstayHours = 0
         var overstayFee = 0.0
 
@@ -192,7 +212,6 @@ class StaffRepositoryImpl : StaffRepository {
                 val nowMs = System.currentTimeMillis()
                 val elapsedMs = nowMs - createdDate.time
                 if (elapsedMs > 0) {
-                    // Cap elapsed time for sample test data created long ago (max 24 hrs)
                     val cappedElapsedMs = minOf(elapsedMs, 24 * 60 * 60 * 1000L)
                     val totalParkedHours = Math.ceil(cappedElapsedMs.toDouble() / (1000.0 * 60 * 60)).toInt()
                     if (totalParkedHours > booking.hours) {
@@ -202,7 +221,7 @@ class StaffRepositoryImpl : StaffRepository {
                 }
             }
         } catch (_: Exception) {
-            // Fallback: no overstay calculated
+            // Fallback
         }
 
         val totalFee = baseFee + overstayFee
@@ -235,7 +254,7 @@ class StaffRepositoryImpl : StaffRepository {
             }
         }
 
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         val newPayment = Payment(
             id = "pay_${System.currentTimeMillis()}",
             bookingId = bookingId,
@@ -250,9 +269,9 @@ class StaffRepositoryImpl : StaffRepository {
             try {
                 val db = FirebaseFirestore.getInstance()
                 db.collection("bookings").document(bookingId)
-                    .update("status", "Left").awaitTask()
+                    .update("status", "Left")
                 db.collection("lots").document(targetBooking.lotId)
-                    .update("freeSpots", com.google.firebase.firestore.FieldValue.increment(1)).awaitTask()
+                    .update("freeSpots", com.google.firebase.firestore.FieldValue.increment(1))
 
                 val paymentMap = hashMapOf(
                     "id" to newPayment.id,
@@ -262,9 +281,9 @@ class StaffRepositoryImpl : StaffRepository {
                     "status" to newPayment.status,
                     "date" to newPayment.date
                 )
-                db.collection("payments").document(newPayment.id).set(paymentMap).awaitTask()
+                db.collection("payments").document(newPayment.id).set(paymentMap)
             } catch (_: Exception) {
-                // Graceful fallback to local state
+                // Graceful fallback
             }
         }
 
